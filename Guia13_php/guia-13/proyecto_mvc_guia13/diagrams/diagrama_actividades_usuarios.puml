@@ -1,0 +1,24 @@
+@startuml
+title Diagrama de Actividades MVC - Listado de Usuarios (curso_php_mvc)
+
+start
+:Usuario accede a Usuarios;
+:FormularioController resuelve la navegación;
+:Enlaces.php localiza views/modules/usuarios.php;
+:usuarios.php solicita datos al UsuarioController;
+:UsuarioController::listarUsuarios() invoca UsuarioModel;
+:UsuarioModel::obtenerTodosUsuarios() conecta a curso_php_mvc mediante PDO;
+:Ejecuta SELECT id, usuario, email, rol, creado_en FROM usuarios;
+
+if (¿Registros encontrados?) then (Sí)
+  :Retorna colección de usuarios (fetchAll PDO::FETCH_ASSOC);
+  :Vista recorre con foreach y desinfecta con Views\e();
+  :Renderiza tabla HTML limpia;
+else (No)
+  :Retorna array vacío [];
+  :Muestra mensaje "No se encontraron registros de usuarios en la base de datos.";
+endif
+
+:Enviar respuesta al navegador;
+stop
+@enduml

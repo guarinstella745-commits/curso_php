@@ -1,0 +1,29 @@
+@startuml
+package "Controllers" {
+    class FormularioController {
+        + registrarUsuarioController(): void
+    }
+}
+
+package "Config & Database" {
+    class Conexion {
+        # conectar(): ?PDO
+    }
+}
+
+package "Views" {
+    class PlantillaView {
+        + renderizar(): void
+    }
+}
+
+package "Models" {
+    class UsuarioModel {
+        + {static} registrarUsuarioModel(tabla: string, datos: array): bool
+    }
+}
+
+UsuarioModel --|> Conexion : hereda (extends)
+FormularioController ..> UsuarioModel : invoca métodos
+FormularioController ..> PlantillaView : incluye vistas
+@enduml

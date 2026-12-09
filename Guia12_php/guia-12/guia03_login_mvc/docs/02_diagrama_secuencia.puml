@@ -1,0 +1,70 @@
+@startuml
+title Flujo de Autenticación y Control de Sesión (Guía 12)
+skinparam sequenceMessageAlign center
+
+actor "Usuario / Navegador" as U
+participant "index.php\n(FrontController)" as F
+participant "AuthController\n(Controlador)" as A
+participant "UsuarioModel\n(Modelo)" as M
+database "Base de Datos\n(MySQL / PDO)" as DB
+participant "SessionGuard\n(Middleware)" as G
+
+== 1. Procesamiento de credenciales (Login) ==
+U -> F : 1. POST /index.php?action=validarLogin (email, password)
+activate F
+F -> A : 2. login()
+activate A
+A -> M : 3. obtenerPorEmail(string email)
+activate M
+M -> DB : 4. prepare("SELECT ... FROM usuarios WHERE email = :email LIMIT 1")
+activate DB
+DB --> M : 5. PDOStatement
+M -> DB : 6. execute([':email' => email])
+DB --> M : 7. Resultado (fila / vacío)
+deactivate DB
+M -> M : 8. fetch(PDO::FETCH_ASSOC)
+M --> A : 9. array datosUsuario / false
+deactivate M
+
+alt Usuario no encontrado o contraseña inválida (password_verify == false)
+    A --> U : 10. Redirect: index.php?action=login&error=invalid_credentials
+else Autenticación exitosa
+    A -> A : 11. session_start()
+    A -> A : 12. session_regenerate_id(true)
+    A -> A : 13. $_SESSION[user_id, user_name, user_email, user_rol] = datosUsuario
+    A -> A : 14. $_SESSION['is_logged'] = true
+    A --> U : 15. Redirect (PRG): index.php?action=dashboard
+end
+deactivate A
+deactivate F
+
+== 2. Acceso a vista protegida (Dashboard) ==
+U -> F : 16. GET /index.php?action=dashboard
+activate F
+F -> G : 17. proteger()
+activate G
+alt Sesión no válida (empty($_SESSION['is_logged']))
+    G --> U : 18. Redirect: index.php?action=login&error=unauthorized
+else Sesión activa y válida
+    G --> F : 19. Acceso permitido
+    F --> U : 20. Renderizar vista dashboard.php
+end
+deactivate G
+deactivate F
+
+== 3. Acceso por rol (reto) ==
+U -> F : 21. GET /index.php?action=admin
+activate F
+F -> G : 22. protegerPorRol(['ADMIN'])
+activate G
+alt Sin sesión
+    G --> U : 23. Redirect: login&error=unauthorized
+else Sesión activa pero rol no permitido
+    G --> U : 24. Redirect: dashboard&error=forbidden
+else Rol permitido
+    G --> F : 25. Acceso permitido
+    F --> U : 26. Renderizar vista admin.php
+end
+deactivate G
+deactivate F
+@enduml

@@ -1,0 +1,48 @@
+@startuml
+title Diagrama de Clases UML - Módulo Registro de Producto (PHP 8.x)
+
+package "Controllers" {
+    class ProductoController {
+        + cargarPlantilla(): void
+        + traerPaginaController(): void
+        + {static} registrarProductoController(): void
+    }
+}
+
+package "Config & Database" {
+    class Conexion {
+        - host: string
+        - dbName: string
+        - user: string
+        - password: string
+        - charset: string
+        # conectar(): ?PDO
+    }
+}
+
+package "Models" {
+    class ProductoModel {
+        - id: int
+        - codigo: string
+        - nombre: string
+        - precio: float
+        - stock: int
+        + {static} registrarProductoModel(tabla: string, datos: array): bool
+    }
+
+    class Enlaces {
+        + {static} obtenerRutaModulo(enlace: string): string
+    }
+}
+
+package "Views" {
+    class PlantillaView {
+        + renderizar(): void
+    }
+}
+
+ProductoModel --|> Conexion : hereda (extends)
+ProductoController ..> ProductoModel : invoca método estático
+ProductoController ..> Enlaces : solicita ruta
+ProductoController ..> PlantillaView : incluye vista
+@enduml
